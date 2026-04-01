@@ -2,13 +2,13 @@ import { initializeApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyAn7ToI84uQERaqlVXNV0h6G33fuXo0HbA",
-  authDomain: "note-app-21767.firebaseapp.com",
-  projectId: "note-app-21767",
-  storageBucket: "note-app-21767.firebasestorage.app",
-  messagingSenderId: "1000176976312",
-  appId: "1:1000176976312:web:1a5966618cff976b9b0f4d",
-  measurementId: "G-XDWTYGY549"
+  apiKey: "AIzaSyACy8By4zvCnv-yLJhIdq27IabB4G78ahs",
+  authDomain: "note-82ab3.firebaseapp.com",
+  projectId: "note-82ab3",
+  storageBucket: "note-82ab3.firebasestorage.app",
+  messagingSenderId: "145825972408",
+  appId: "1:145825972408:web:20899414490f03026cb44d",
+  measurementId: "G-RC25NT8RHF"
 };
 
 const app = initializeApp(firebaseConfig);

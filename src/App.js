@@ -8,15 +8,12 @@ import {
 } from "firebase/firestore";
 import "./App.css";
 
-const COLORS      = ["c0","c1","c2","c3","c4","c5","c6","c7"];
-const PINS        = ["📌","🔴","🟠","🟡","🟢","🔵"];
-const TAPE_COLORS = ["#ffaaaa","#aaccff","#aaffcc","#ffccaa","#ccaaff","#ffffaa"];
-const DECORS      = ["pin","tape","tape-color","clip","pin","tape","clip","tape-color"];
+const COLORS = ["c0","c1","c2","c3","c4","c5","c6","c7"];
 
-const NOTE_W = 185;
-const NOTE_H = 175;
+const NOTE_W = 210;
+const NOTE_H = 155;
 const TOPBAR = 64;
-const PAD    = 24;
+const PAD    = 22;
 
 function seededRand(seed, min, max) {
   let h = 0;
@@ -28,34 +25,29 @@ function initialPosition(id, index, boardW) {
   const cols = Math.max(1, Math.floor((boardW - PAD) / (NOTE_W + PAD)));
   const col  = index % cols;
   const row  = Math.floor(index / cols);
-  const jx   = seededRand(id + "x", -18, 18);
-  const jy   = seededRand(id + "y", -14, 14);
+  const jx   = seededRand(id + "x", -12, 12);
+  const jy   = seededRand(id + "y", -8, 8);
   return {
     x: PAD + col * (NOTE_W + PAD) + jx,
-    y: PAD + row * (NOTE_H + PAD + 20) + jy,
+    y: PAD + row * (NOTE_H + PAD + 16) + jy,
   };
 }
 
 function formatDate(ts) {
   if (!ts) return "";
   const d = ts.toDate ? ts.toDate() : new Date(ts);
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "2-digit" });
 }
 
-function StickyNote({ note, index, pos, rotation, onEdit, onDelete, onDragEnd }) {
+function StickyNote({ note, index, pos, onEdit, onDelete, onDragEnd }) {
   const [editing,  setEditing]  = useState(false);
   const [text,     setText]     = useState(note.text);
   const [dragging, setDragging] = useState(false);
   const [position, setPosition] = useState(pos);
 
-  useEffect(() => {
-    setPosition(pos);
-  }, [pos]);
+  useEffect(() => { setPosition(pos); }, [pos]);
 
   const color = COLORS[index % COLORS.length];
-  const decor = DECORS[index % DECORS.length];
-  const pin   = PINS[index % PINS.length];
-  const tapeC = TAPE_COLORS[index % TAPE_COLORS.length];
 
   const onMouseDown = useCallback((e) => {
     if (editing) return;
@@ -128,21 +120,30 @@ function StickyNote({ note, index, pos, rotation, onEdit, onDelete, onDragEnd })
       style={{
         left:      position.x,
         top:       position.y,
-        transform: dragging ? `rotate(3deg) scale(1.06)` : `rotate(${rotation}deg)`,
+        transform: dragging ? `scale(1.05) rotate(1.5deg)` : `rotate(${seededRand(note.id + "r", -2.5, 2.5)}deg)`,
         zIndex:    dragging ? 9999 : index + 1,
-        animationDelay: `${index * 0.055}s`,
+        animationDelay: `${index * 0.045}s`,
       }}
       onMouseDown={onMouseDown}
       onTouchStart={onTouchStart}
     >
-      {decor === "pin"        && <span className="pin">{pin}</span>}
-      {decor === "tape"       && <span className="tape" />}
-      {decor === "tape-color" && <span className="tape-color" style={{ background: tapeC }} />}
-      {decor === "clip"       && <span className="clip">📎</span>}
+      {/* Thin top accent stripe */}
+      <div className="card-stripe" />
 
-      <div className="sticky-actions">
-        <button onMouseDown={(e) => e.stopPropagation()} onClick={() => setEditing(true)}>✏️</button>
-        <button onMouseDown={(e) => e.stopPropagation()} onClick={() => onDelete(note.id)}>🗑️</button>
+      <div className="card-header">
+        <span className="card-dot" />
+        <div className="sticky-actions">
+          <button
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={() => { setText(note.text); setEditing(true); }}
+            title="Edit"
+          >✎</button>
+          <button
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={() => onDelete(note.id)}
+            title="Delete"
+          >✕</button>
+        </div>
       </div>
 
       {editing ? (
@@ -158,14 +159,15 @@ function StickyNote({ note, index, pos, rotation, onEdit, onDelete, onDragEnd })
           />
           <div className="edit-btns">
             <button className="btn-discard" onClick={handleCancel}>Cancel</button>
-            <button className="btn-confirm" onClick={handleSave}>Done</button>
+            <button className="btn-confirm" onClick={handleSave}>Save</button>
           </div>
         </div>
       ) : (
-        <p className="sticky-text">{note.text}</p>
+        <div className="card-body">
+          <p className="sticky-text">{note.text}</p>
+          <span className="sticky-date">{formatDate(note.createdAt)}</span>
+        </div>
       )}
-
-      <span className="sticky-date">{formatDate(note.createdAt)}</span>
     </div>
   );
 }
@@ -232,7 +234,7 @@ export default function App() {
   };
 
   const deleteNote = async (id) => {
-    if (!window.confirm("Toss this note?")) return;
+    if (!window.confirm("Remove this note?")) return;
     try {
       await deleteDoc(doc(db, "notes", id));
       setNotes((prev) => prev.filter((n) => n.id !== id));
@@ -256,14 +258,14 @@ export default function App() {
     <>
       <div className="topbar">
         <div className="topbar-left">
-          <h1>📋 My Board</h1>
-          <p>drag · drop · remember</p>
+          <h1>My <em>Board</em></h1>
+          <p>your thoughts, floating freely</p>
         </div>
         <div className="topbar-right">
           <div className="add-form">
             <input
               type="text"
-              placeholder="Write a note…"
+              placeholder="Write something..."
               value={noteText}
               onChange={(e) => setNoteText(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && addNote()}
@@ -278,19 +280,17 @@ export default function App() {
         <div className="board-canvas" style={{ height: canvasH }}>
           {!loading && notes.length === 0 && (
             <div className="empty-state">
-              <p>📝 Nothing here yet…<br />Add your first note above!</p>
+              <p>Nothing here yet,<br />write your first note above.</p>
             </div>
           )}
           {notes.map((n, i) => {
             const pos = positions[n.id] || initialPosition(n.id, i, boardW);
-            const rot = seededRand(n.id + "r", -6, 6);
             return (
               <StickyNote
                 key={n.id}
                 note={n}
                 index={i}
                 pos={pos}
-                rotation={rot}
                 onEdit={editNote}
                 onDelete={deleteNote}
                 onDragEnd={handleDragEnd}
